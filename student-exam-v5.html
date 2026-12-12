@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Examination Portal — AI Proctoring & Locked PDF/MCQ</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+    :root {
+      --bg-color: #070b14;
+      --bg-elevated: #0d1322;
+      --card-bg: rgba(24, 36, 62, 0.54);
+      --glass-border: rgba(148, 163, 184, 0.25);
+      --glass-highlight: rgba(56, 189, 248, 0.28);
+      --accent: #22d3ee;
+      --accent-2: #60a5fa;
+      --accent-glow: rgba(34, 211, 238, 0.22);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --safe: #10b981;
+      --font-en: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-am: 'Noto Sans Ethiopic', 'Nyala', 'Abyssinica SIL', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-en), var(--font-am);
+      background-color: var(--bg-color);
+      background-image:
+        radial-gradient(circle at 14% 10%, rgba(34, 211, 238, 0.17), transparent 44%),
+        radial-gradient(circle at 86% 14%, rgba(59, 130, 246, 0.17), transparent 46%),
+        radial-gradient(circle at 50% 85%, rgba(34, 211, 238, 0.10), transparent 50%),
+        linear-gradient(180deg, #070b14 0%, #090e1a 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 18px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.lang-am {
+      font-family: var(--font-am), var(--font-en);
+      line-height: 1.72;
+      letter-spacing: 0;
+    }
+
+    body.lang-en {
+      font-family: var(--font-en), var(--font-am);
+    }
+
+    code, .link-code, .timer-badge {
+      font-family: var(--font-mono);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1440px;
+      width: 100%;
+      margin-bottom: 14px;
+      padding: 14px 20px;
+      border-radius: 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      margin: 0;
+      background: linear-gradient(135deg, #f8fafc 0%, var(--accent) 55%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .school-badge {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--accent);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.12);
+    }
+
+    .db-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--warning);
+      transition: all 0.25s ease;
+    }
+
+    .db-pill.connected {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--safe);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.14);
+    }
+
+    .db-spinner {
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      border-top-color: var(--warning);
+      border-radius: 50%;
+      animation: dbSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .db-pill.connected .db-spinner {
+      display: none;
+    }
+
+    @keyframes dbSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .lang-toggle {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.8rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .lang-toggle:hover {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+      box-shadow: 0 0 18px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .exam-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1.1fr 0.9fr;
+      gap: 16px;
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    @media (max-width: 1150px) {
+      .exam-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border-radius: 18px;
+      padding: 18px;
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 12px;
+      gap: 10px;
+    }
+
+    .timer-badge {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(96, 165, 250, 0.12));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: var(--accent);
+      padding: 7px 15px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.14);
+    }
+
+    .timer-badge.urgent {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--danger);
+      color: #fda4af;
+      animation: urgentPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(244, 63, 94, 0.45); }
+    }
+
+    .quiz-lock-overlay {
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px dashed rgba(34, 211, 238, 0.35);
+      border-radius: 14px;
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .pdf-exam-split {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      gap: 12px;
+      height: 500px;
+    }
+
+    @media (max-width: 780px) {
+      .pdf-exam-split { grid-template-columns: 1fr; height: auto; }
+    }
+
+    .pdf-viewer-frame {
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: #0f172a;
+    }
+
+    .bubble-sheet-box {
+      background: rgba(7, 11, 20, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bubble-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+    }
+
+    .bubble-btns {
+      display: flex;
+      gap: 5px;
+    }
+
+    .bubble-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.78rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .bubble-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .bubble-btn.chosen {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #070b14;
+      border-color: transparent;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .question-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .question-card:hover {
+      border-color: rgba(34, 211, 238, 0.3);
+    }
+
+    .question-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin-bottom: 9px;
+      color: var(--text-main);
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: rgba(7, 11, 20, 0.45);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.18s ease;
+    }
+
+    .option-label:hover {
+      background: rgba(34, 211, 238, 0.08);
+      border-color: rgba(34, 211, 238, 0.28);
+    }
+
+    .quiz-scroll {
+      max-height: 490px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .video-container {
+      position: relative;
+      background: #05080f;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.1);
+      aspect-ratio: 4/3;
+    }
+
+    video, canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+
+    .student-input, .school-select {
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 10px 13px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    .student-input:focus, .school-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+    }
+
+    .school-select option {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .metric-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--safe);
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.25s ease;
+    }
+
+    .log-box {
+      background: rgba(7, 11, 20, 0.65);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.76rem;
+      height: 112px;
+      overflow-y: auto;
+      border: 1px solid var(--glass-border);
+    }
+
+    .log-item {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: #fda4af;
+    }
+
+    button.primary-btn {
+      padding: 12px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #070b14;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 0.92rem;
+      width: 100%;
+      box-shadow: 0 6px 24px rgba(34, 211, 238, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    button.primary-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(34, 211, 238, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    button.primary-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1 id="appTitle">STUDENT EXAMINATION PORTAL — AI PROCTORING</h1>
+    <div class="top-actions">
+      <span id="schoolHeaderBadge" class="school-badge">🏫 School: Keranio Medhanialem</span>
+      <span id="dbBadge" class="db-pill"><span class="db-spinner" aria-hidden="true"></span><span>Connecting...</span></span>
+      <button id="langBtn" class="lang-toggle">🌐 አማርኛ / English</button>
+    </div>
+  </div>
+
+  <div class="exam-grid">
+    <!-- Column 1: Dynamic Exam Paper (Locked PDF + A/B/C/D Buttons OR Text MCQs) -->
+    <div class="panel">
+      <div class="quiz-header">
+        <div>
+          <div style="font-weight: bold; font-size: 1rem; color: #fff;" id="quizTitle">📝 Loading School Exam...</div>
+          <div style="font-size: 0.75rem; color: #a0aec0;" id="quizSubtitle">Submit anytime when finished — teacher gets notified immediately</div>
+        </div>
+        <div id="examTimerDisplay" class="timer-badge">10:00</div>
+      </div>
+
+      <div id="quizLockedState" class="quiz-lock-overlay">
+        <div style="font-size: 1.8rem; margin-bottom: 8px;">🔒</div>
+        <div id="quizLockText">
+          Enter your Full Name / Student ID and click <strong>"Start Exam & Camera Monitor"</strong> to unlock your school's exam paper.
+        </div>
+      </div>
+
+      <div id="quizActiveArea" style="display: none;">
+        <!-- Rendered dynamically: either Locked PDF + A/B/C/D Bubble Sheet OR Text MCQs -->
+        <div id="dynamicExamWorkspace"></div>
+
+        <button id="submitExamBtn" class="primary-btn" style="margin-top: 10px; background: linear-gradient(90deg, #00e676, #00b0ff); font-size: 0.95rem;">
+          ✅ ጨርሻለሁ / Finish & Submit Exam Now
+        </button>
+      </div>
+
+      <div id="quizResultBox" style="display: none; background: rgba(0, 230, 118, 0.14); border: 1px solid var(--safe); padding: 18px; border-radius: 14px; text-align: center;">
+        <div style="font-size: 2rem; margin-bottom: 6px;">🎉</div>
+        <div style="font-weight: bold; font-size: 1.1rem; color: var(--safe);" id="resultTitle">Exam Submitted & Sent to Teacher!</div>
+        <div id="resultScoreText" style="font-size: 0.92rem; margin-top: 8px; color: #fff; line-height: 1.5;"></div>
+        <div id="resultExitNote" style="font-size: 0.82rem; margin-top: 10px; color: #a7f3d0;">
+          🔒 Camera & Mic monitoring has stopped. Your teacher has been notified immediately. You may safely close this window now.
+        </div>
+      </div>
+    </div>
+
+    <!-- Column 2: Student One-Way Camera Feed -->
+    <div class="panel">
+      <select id="schoolSelect" class="school-select" title="School Tenant">
+        <option value="keranio_school">🏫 Keranio Medhanialem</option>
+        <option value="omega_school">🏫 Omega School</option>
+      </select>
+
+      <input type="text" id="studentNameInput" class="student-input" placeholder="Student Full Name / ID (e.g., Abrish - Sec 12-4)" value="Student #01">
+
+      <button id="startBtn" class="primary-btn" disabled>Start Exam & Camera Monitor (Full-Screen)</button>
+
+      <div class="video-container">
+        <div id="statusBadge" class="status-badge">Loading AI Models...</div>
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="output_canvas"></canvas>
+      </div>
+
+      <div style="font-size: 0.75rem; color: #94a3b8; text-align: center;">
+        🔒 Read-Only Locked Exam + One-Way CCTV Proctoring Active.
+      </div>
+    </div>
+
+    <!-- Column 3: Real-Time Telemetry & Read-Only Alert Logs -->
+    <div class="panel">
+      <div class="metric-box">
+        <div id="lblRisk" class="metric-label">Suspicion Risk Score</div>
+        <div id="riskText" class="metric-value">0% - Normal</div>
+        <div class="progress-bar"><div id="riskFill" class="progress-fill"></div></div>
+      </div>
+
+      <div class="metric-box">
+        <div id="lblBrowser" class="metric-label">Browser & Screen Security</div>
+        <div id="browserStatus" class="metric-value">Ready</div>
+      </div>
+
+      <div class="metric-box">
+        <div id="lblAudio" class="metric-label">Mic & Whisper Detection</div>
+        <div id="audioStatus" class="metric-value">Quiet</div>
+        <div class="progress-bar"><div id="audioFill" class="progress-fill" style="background: #00f2fe;"></div></div>
+      </div>
+
+      <div class="metric-box">
+        <div id="lblFace" class="metric-label">Head & Eye Iris Gaze</div>
+        <div id="faceStatus" class="metric-value">Focused</div>
+      </div>
+
+      <div class="metric-box">
+        <div id="lblHand" class="metric-label">Hand Movement Tracking</div>
+        <div id="handStatus" class="metric-value">Normal</div>
+      </div>
+
+      <div class="metric-box">
+        <div id="lblObject" class="metric-label">Prohibited Objects</div>
+        <div id="objectStatus" class="metric-value">Clear</div>
+      </div>
+
+      <div id="lblLogs" class="metric-label">Session Warning Logs (Read-Only)</div>
+      <div id="logBox" class="log-box">
+        <div style="color: #718096;">No suspicious activity logged...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      FaceLandmarker,
+      HandLandmarker,
+      ObjectDetector,
+      FilesetResolver,
+      DrawingUtils
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // ==========================================
+    // 0. SUPABASE & SUBDOMAIN TENANT LOCK
+    // ==========================================
+    const SUPABASE_URL = "https://lsgrggezwkqhlthvfldd.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_E7NfqKCWaf3FvSvqvYQoQg_5z5B57by";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const SCHOOL_NAMES = {
+      keranio_school: "Keranio Medhanialem",
+      omega_school: "Omega School"
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramSchool = urlParams.get("school");
+    const paramInvite = urlParams.get("invite");
+    const host = window.location.hostname.toLowerCase();
+
+    const schoolSelect = document.getElementById("schoolSelect");
+    const schoolHeaderBadge = document.getElementById("schoolHeaderBadge");
+
+    function ensureSchoolOption(code, label = null) {
+      if (!code) return;
+      const displayLabel = label || SCHOOL_NAMES[code] || code.replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      SCHOOL_NAMES[code] = displayLabel;
+      let opt = Array.from(schoolSelect.options).find(o => o.value === code);
+      if (!opt) {
+        opt = document.createElement("option");
+        opt.value = code;
+        schoolSelect.appendChild(opt);
+      }
+      opt.textContent = `🏫 ${displayLabel}`;
+    }
+
+    const paramSchoolName = urlParams.get("school_name") || urlParams.get("name");
+
+    async function resolveSchoolContext() {
+      if (paramSchool) {
+        const { data } = await supabase
+          .from("school_invites")
+          .select("school_id, school_name, invite_code")
+          .eq("school_id", paramSchool)
+          .eq("is_active", true)
+          .maybeSingle();
+
+        ensureSchoolOption(paramSchool, data?.school_name || paramSchoolName || null);
+        schoolSelect.value = paramSchool;
+        schoolSelect.disabled = true;
+      } else if (paramInvite) {
+        const { data } = await supabase
+          .from("school_invites")
+          .select("school_id, school_name, invite_code")
+          .eq("invite_code", paramInvite)
+          .eq("is_active", true)
+          .maybeSingle();
+
+        if (data?.school_id) {
+          ensureSchoolOption(data.school_id, data.school_name);
+          schoolSelect.value = data.school_id;
+          schoolSelect.disabled = true;
+        }
+      } else if (host.includes("omega")) {
+        schoolSelect.value = "omega_school";
+        schoolSelect.disabled = true;
+      } else if (host.includes("keranio")) {
+        schoolSelect.value = "keranio_school";
+        schoolSelect.disabled = true;
+      } else {
+        const { data: allSchools } = await supabase
+          .from("school_invites")
+          .select("school_id, school_name")
+          .eq("is_active", true);
+        if (Array.isArray(allSchools)) {
+          allSchools.forEach(s => ensureSchoolOption(s.school_id, s.school_name));
+        }
+      }
+      updateSchoolBadge();
+    }
+
+    function updateSchoolBadge() {
+      const code = schoolSelect.value;
+      schoolHeaderBadge.textContent = `🏫 School: ${SCHOOL_NAMES[code] || code}`;
+    }
+    updateSchoolBadge();
+    schoolSelect.addEventListener("change", () => {
+      updateSchoolBadge();
+      fetchActiveExamForSchool();
+    });
+
+    // ==========================================
+    // 1. FETCH TEACHER'S ACTIVE EXAM (PDF OR TEXT)
+    // ==========================================
+    const DEFAULT_FALLBACK_EXAM = {
+      exam_title: "Physics & General Science Sample Exam",
+      exam_type: "text",
+      duration_minutes: 10,
+      questions_json: [
+        { q: "1. What is the escape velocity required to leave Earth's gravitational pull?", options: ["7.9 km/s", "11.2 km/s", "3.0 × 10⁸ m/s", "9.8 m/s²"] },
+        { q: "2. According to Einstein's General Relativity, what causes gravity?", options: ["Magnetic monopoles", "Curvature of 4D spacetime by mass/energy", "Atmospheric pressure", "Centrifugal rotation"] },
+        { q: "3. Which law of thermodynamics states that entropy of an isolated system never decreases?", options: ["Zeroth Law", "First Law", "Second Law", "Third Law"] },
+        { q: "4. Induced EMF is proportional to the rate of change of:", options: ["Electrical resistance", "Magnetic flux", "Gravitational potential", "Thermal conductivity"] },
+        { q: "5. What is the boundary around a black hole beyond which no light can escape?", options: ["Photon Sphere", "Accretion Disk", "Event Horizon", "Lagrange Point"] }
+      ],
+      answer_key: [1, 1, 2, 1, 2]
+    };
+
+    let activeExam = DEFAULT_FALLBACK_EXAM;
+    let studentBubbleAnswers = {}; // For PDF A/B/C/D mode
+
+    const quizTitleEl = document.getElementById("quizTitle");
+    const examTimerDisplay = document.getElementById("examTimerDisplay");
+    const dynamicExamWorkspace = document.getElementById("dynamicExamWorkspace");
+
+    async function fetchActiveExamForSchool() {
+      const schoolId = schoolSelect.value;
+      const { data, error } = await supabase
+        .from("school_exams")
+        .select("*")
+        .eq("school_id", schoolId)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && data) {
+        activeExam = data;
+      } else {
+        activeExam = DEFAULT_FALLBACK_EXAM;
+      }
+
+      quizTitleEl.textContent = `📝 ${activeExam.exam_title}`;
+      examTotalDurationSec = (activeExam.duration_minutes || 10) * 60;
+      examTimeRemainingSec = examTotalDurationSec;
+      updateTimerUI();
+      buildExamWorkspaceUI();
+    }
+
+    function buildExamWorkspaceUI() {
+      studentBubbleAnswers = {};
+      if (activeExam.exam_type === "pdf" && activeExam.pdf_data_url) {
+        const totalQ = activeExam.answer_key.length;
+        const safePdfUrl = `${activeExam.pdf_data_url}#toolbar=0&navpanes=0&scrollbar=1`;
+        const qItems = Array.isArray(activeExam.questions_json?.items) ? activeExam.questions_json.items : [];
+        let bubblesHtml = "";
+        for (let i = 0; i < totalQ; i++) {
+          const itemType = qItems[i]?.type || "mcq";
+          const choices = itemType === "tf"
+            ? [{ label: "T", title: "True", idx: 0 }, { label: "F", title: "False", idx: 1 }]
+            : ["A", "B", "C", "D"].map((letter, optIdx) => ({ label: letter, title: letter, idx: optIdx }));
+
+          bubblesHtml += `
+            <div class="bubble-row">
+              <strong style="color:#e2e8f0;">Q${i + 1} <span style="font-size:0.68rem; color:#94a3b8;">(${itemType === "tf" ? "T/F" : "MCQ"})</span></strong>
+              <div class="bubble-btns" data-qidx="${i}">
+                ${choices.map(ch => `
+                  <button type="button" class="bubble-btn" style="${itemType === "tf" ? "width:34px; border-radius:10px;" : ""}" title="${ch.title}" data-q="${i}" data-opt="${ch.idx}">${ch.label}</button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        dynamicExamWorkspace.innerHTML = `
+          <div class="pdf-exam-split">
+            <iframe class="pdf-viewer-frame" src="${safePdfUrl}" title="Locked Exam PDF"></iframe>
+            <div class="bubble-sheet-box">
+              <div style="font-weight:bold; font-size:0.84rem; color:var(--accent); border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:6px;">
+                🔘 Digital Answer Sheet (${totalQ} Qs)
+              </div>
+              ${bubblesHtml}
+            </div>
+          </div>
+        `;
+
+        dynamicExamWorkspace.querySelectorAll(".bubble-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const qIdx = parseInt(btn.dataset.q, 10);
+            const optIdx = parseInt(btn.dataset.opt, 10);
+            studentBubbleAnswers[qIdx] = optIdx;
+            btn.parentElement.querySelectorAll(".bubble-btn").forEach(b => b.classList.remove("chosen"));
+            btn.classList.add("chosen");
+          });
+        });
+      } else {
+        const questions = Array.isArray(activeExam.questions_json) ? activeExam.questions_json : DEFAULT_FALLBACK_EXAM.questions_json;
+        dynamicExamWorkspace.innerHTML = `
+          <div class="quiz-scroll">
+            ${questions.map((item, idx) => `
+              <div class="question-card">
+                <div class="question-title">${item.q} ${item.type === "tf" ? '<span style="font-size:0.72rem; color:var(--accent); font-weight:normal;">[True / False]</span>' : ''}</div>
+                ${item.options.map((opt, oIdx) => `
+                  <label class="option-label">
+                    <input type="radio" name="q_${idx}" value="${oIdx}">
+                    <span>${opt}</span>
+                  </label>
+                `).join("")}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+    }
+
+    // ==========================================
+    // 2. TIMER & EARLY COMPLETION NOTIFICATION
+    // ==========================================
+    let examTotalDurationSec = 10 * 60;
+    let examTimeRemainingSec = 10 * 60;
+    let examTimerInterval = null;
+    let examSubmitted = false;
+    let activeMediaStream = null;
+
+    const quizLockedState = document.getElementById("quizLockedState");
+    const quizActiveArea = document.getElementById("quizActiveArea");
+    const submitExamBtn = document.getElementById("submitExamBtn");
+    const quizResultBox = document.getElementById("quizResultBox");
+
+    function updateTimerUI() {
+      const mins = Math.floor(examTimeRemainingSec / 60);
+      const secs = examTimeRemainingSec % 60;
+      examTimerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      if (examTimeRemainingSec <= 60 && !examSubmitted) {
+        examTimerDisplay.classList.add("urgent");
+      } else {
+        examTimerDisplay.classList.remove("urgent");
+      }
+    }
+
+    function startExamTimer() {
+      quizLockedState.style.display = "none";
+      quizActiveArea.style.display = "block";
+      quizResultBox.style.display = "none";
+      examSubmitted = false;
+
+      if (examTimerInterval) clearInterval(examTimerInterval);
+      examTimerInterval = setInterval(() => {
+        if (examSubmitted) {
+          clearInterval(examTimerInterval);
+          return;
+        }
+        examTimeRemainingSec--;
+        updateTimerUI();
+        if (examTimeRemainingSec <= 0) {
+          clearInterval(examTimerInterval);
+          finishExam(true);
+        }
+      }, 1000);
+    }
+
+    function formatElapsedTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}m ${s}s`;
+    }
+
+    async function finishExam(autoSubmitted = false) {
+      if (examSubmitted) return;
+      examSubmitted = true;
+      running = false;
+      if (examTimerInterval) clearInterval(examTimerInterval);
+
+      submitExamBtn.disabled = true;
+      submitExamBtn.textContent = "Sending Final Report to Teacher...";
+
+      const answerKey = activeExam.answer_key || [];
+      let score = 0;
+
+      if (activeExam.exam_type === "pdf") {
+        answerKey.forEach((correctOpt, idx) => {
+          if (studentBubbleAnswers[idx] === correctOpt) score++;
+        });
+      } else {
+        answerKey.forEach((correctOpt, idx) => {
+          const selected = document.querySelector(`input[name="q_${idx}"]:checked`);
+          if (selected && parseInt(selected.value, 10) === correctOpt) score++;
+        });
+      }
+
+      const elapsedSec = Math.max(1, examTotalDurationSec - examTimeRemainingSec);
+      const timeTakenStr = formatElapsedTime(elapsedSec);
+      const studentName = studentNameInput.value.trim() || "Student #01";
+      const schoolId = schoolSelect.value;
+      const finalRisk = Math.round(riskScore);
+
+      const completionImage = captureFrameDataUrl(`COMPLETED | Score: ${score}/${answerKey.length}`);
+      const reasonSummary = autoSubmitted
+        ? `EXAM COMPLETED (Time Expired) — ${activeExam.exam_title} | Score: ${score}/${answerKey.length} | Time: ${timeTakenStr} | Risk: ${finalRisk}%`
+        : `EXAM COMPLETED (Finished Early) — ${activeExam.exam_title} | Score: ${score}/${answerKey.length} | Time: ${timeTakenStr} | Risk: ${finalRisk}%`;
+
+      await streamRecordToSupabase({
+        id: "DONE-" + Date.now(),
+        schoolId: schoolId,
+        studentName: studentName,
+        riskScore: finalRisk,
+        reason: reasonSummary,
+        image: completionImage
+      });
+
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach(track => track.stop());
+      }
+      if (audioContext && audioContext.state !== "closed") {
+        audioContext.close().catch(() => {});
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      startBtn.textContent = "✅ Exam Completed & Submitted";
+      statusBadge.textContent = "Session Ended & Delivered ✓";
+      statusBadge.style.borderColor = "var(--safe)";
+      statusBadge.style.color = "var(--safe)";
+      browserStatus.textContent = "Released (Exam Submitted)";
+      browserStatus.style.color = "var(--safe)";
+
+      quizActiveArea.style.display = "none";
+      quizResultBox.style.display = "block";
+      document.getElementById("resultTitle").textContent = autoSubmitted
+        ? "⏰ Time Expired — Exam Submitted to Teacher!"
+        : "✅ ፈተናዎን ጨርሰው አስረክበዋል! (Exam Submitted!)";
+      document.getElementById("resultScoreText").innerHTML =
+        `<strong>School:</strong> ${SCHOOL_NAMES[schoolId]}<br>` +
+        `<strong>Exam:</strong> ${activeExam.exam_title}<br>` +
+        `<strong>Candidate:</strong> ${studentName}<br>` +
+        `<strong>Score:</strong> ${score} / ${answerKey.length} &nbsp;|&nbsp; <strong>Time Taken:</strong> ${timeTakenStr}<br>` +
+        `<strong>Final Integrity Risk:</strong> ${finalRisk}%`;
+    }
+
+    submitExamBtn.addEventListener("click", () => finishExam(false));
+
+    // ==========================================
+    // 3. AI PROCTORING & ONE-WAY CCTV STREAMING
+    // ==========================================
+    let currentLang = "en";
+    const i18n = {
+      en: {
+        title: "STUDENT EXAMINATION PORTAL — AI PROCTORING",
+        loading: "Loading AI Models...",
+        ready: "Camera & AI Models Ready",
+        startBtn: "Start Exam & Camera Monitor (Full-Screen)",
+        monitoringBtn: "Exam In Progress (Camera Monitored)...",
+        lblRisk: "Suspicion Risk Score",
+        lblBrowser: "Browser & Screen Security",
+        lblAudio: "Mic & Whisper Detection",
+        lblFace: "Head & Eye Iris Gaze",
+        lblHand: "Hand Movement Tracking",
+        lblObject: "Prohibited Objects",
+        lblLogs: "Session Warning Logs (Read-Only)",
+        normal: "Normal",
+        warning: "Warning",
+        danger: "HIGH CHEATING RISK!",
+        safeBadge: "Status: Normal & Focused",
+        browserLocked: "Focused & Full-Screen",
+        tabSwitched: "TAB SWITCH / WINDOW LEFT!",
+        fullscreenExit: "EXITED FULL-SCREEN!",
+        copyAttempt: "COPY/PASTE BLOCKED!",
+        quiet: "Quiet",
+        calibrating: "Calibrating room noise...",
+        speaking: "Speech / Loud Noise",
+        whispering: "Whispering Detected",
+        focused: "Focused (Center)",
+        headTurned: "Head Turned Sideways",
+        lookingDown: "Looking Down (Phone/Notes)",
+        sideEye: "Side-Eye Gaze Detected",
+        faceMissing: "Face Not Visible!",
+        multiFace: "Multiple People Detected!",
+        handNormal: "Hands Visible (Normal)",
+        handFace: "Hand Near Ear/Face (Earpiece Risk)",
+        handLow: "Hand Below Desk Edge",
+        handMissing: "Hands Out of View",
+        objClear: "Clear (None)",
+        objFound: "Detected"
+      },
+      am: {
+        title: "የተማሪዎች ፈተና ፖርታል — AI የፈተና መቆጣጠሪያ",
+        loading: "AI ሞዴሎች እየተጫኑ ነው...",
+        ready: "ካሜራ እና AI ዝግጁ ናቸው",
+        startBtn: "ፈተና እና የካሜራ ክትትል ጀምር (Full-Screen)",
+        monitoringBtn: "ፈተናው እየተካሄደ ነው (ካሜራ ክትትል ላይ ነው)...",
+        lblRisk: "የጥርጣሬ ነጥብ (Risk Score)",
+        lblBrowser: "የብራውዘር እና ስክሪን ቁጥጥር",
+        lblAudio: "የድምጽ እና የሹክሹክታ መለያ",
+        lblFace: "ጭንቅላት እና የዓይን ብሌን እይታ",
+        lblHand: "የእጅ እንቅስቃሴ ክትትል",
+        lblObject: "የተከለከሉ ዕቃዎች",
+        lblLogs: "የማስጠንቀቂያ መዝገብ (መሰረዝ አይቻልም)",
+        normal: "መደበኛ",
+        warning: "ጥርጣሬ",
+        danger: "ከፍተኛ የኩረጃ ምልክት!",
+        safeBadge: "ሁኔታው ሰላማዊ ነው",
+        browserLocked: "ስክሪኑ ተቆልፏል (መደበኛ)",
+        tabSwitched: "ሌላ ታብ / መስኮት ተከፍቷል!",
+        fullscreenExit: "ከሙሉ ስክሪን (Full-Screen) ወጥቷል!",
+        copyAttempt: "ኮፒ / ፔስት ተሞክሯል!",
+        quiet: "ጸጥታ",
+        calibrating: "የክፍሉን ጸጥታ እየለካ ነው...",
+        speaking: "ንግግር / ከፍተኛ ድምጽ ተሰምቷል",
+        whispering: "ሹክሹክታ ተሰምቷል",
+        focused: "ቀጥታ (ትኩረት ላይ)",
+        headTurned: "ጭንቅላት ወደ ጎን ዞሯል",
+        lookingDown: "ወደ ታች አጎንብሷል",
+        sideEye: "ዓይን ወደ ጎን ሰርቋል",
+        faceMissing: "ፊት ከካሜራ ጠፍቷል!",
+        multiFace: "ከአንድ በላይ ሰው ታይቷል!",
+        handNormal: "እጆች ይታያሉ (መደበኛ)",
+        handFace: "እጅ ወደ ጆሮ/ፊት ተጠግቷል!",
+        handLow: "እጅ ከጠረጴዛ በታች ዝቅ ብሏል",
+        handMissing: "እጆች ከእይታ ውጪ ናቸው",
+        objClear: "ምንም አልተገኘም",
+        objFound: "ተገኝቷል"
+      }
+    };
+    const t = (key) => i18n[currentLang][key] || key;
+
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("output_canvas");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const langBtn = document.getElementById("langBtn");
+    const dbBadge = document.getElementById("dbBadge");
+    const studentNameInput = document.getElementById("studentNameInput");
+    const statusBadge = document.getElementById("statusBadge");
+    const riskText = document.getElementById("riskText");
+    const riskFill = document.getElementById("riskFill");
+    const browserStatus = document.getElementById("browserStatus");
+    const audioStatus = document.getElementById("audioStatus");
+    const audioFill = document.getElementById("audioFill");
+    const faceStatus = document.getElementById("faceStatus");
+    const handStatus = document.getElementById("handStatus");
+    const objectStatus = document.getElementById("objectStatus");
+    const logBox = document.getElementById("logBox");
+
+    let faceLandmarker, handLandmarker, objectDetector;
+    let audioContext, analyser, frequencyData;
+    let ambientBaseline = 12;
+    let calibrationSamples = [];
+    let isCalibrated = false;
+
+    let running = false;
+    let lastVideoTime = -1;
+    let frameCount = 0;
+    let riskScore = 0;
+    let lastLogTime = 0;
+    let lastSnapshotTime = 0;
+    let lastHeartbeatTime = 0;
+    let cachedDetections = [];
+
+    const PROHIBITED_ITEMS = ["cell phone", "book", "laptop", "remote"];
+
+    function syncFontLocale() {
+      document.body.classList.toggle("lang-am", currentLang === "am");
+      document.body.classList.toggle("lang-en", currentLang === "en");
+    }
+    syncFontLocale();
+
+    langBtn.addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "am" : "en";
+      syncFontLocale();
+      document.getElementById("appTitle").textContent = t("title");
+      document.getElementById("lblRisk").textContent = t("lblRisk");
+      document.getElementById("lblBrowser").textContent = t("lblBrowser");
+      document.getElementById("lblAudio").textContent = t("lblAudio");
+      document.getElementById("lblFace").textContent = t("lblFace");
+      document.getElementById("lblHand").textContent = t("lblHand");
+      document.getElementById("lblObject").textContent = t("lblObject");
+      document.getElementById("lblLogs").textContent = t("lblLogs");
+      if (!examSubmitted) {
+        startBtn.textContent = running ? t("monitoringBtn") : t("startBtn");
+      }
+    });
+
+    function triggerBrowserViolation(reasonKey, penalty = 25) {
+      if (!running || examSubmitted) return;
+      const msg = t(reasonKey);
+      browserStatus.textContent = msg;
+      browserStatus.style.color = "var(--danger)";
+      riskScore = Math.min(100, riskScore + penalty);
+      addLog(msg);
+      if (riskScore >= 70) {
+        captureAndStreamSnapshot(msg, false);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && running && !examSubmitted) {
+        triggerBrowserViolation("tabSwitched", 35);
+      } else if (!document.hidden && running && !examSubmitted) {
+        setTimeout(() => {
+          browserStatus.textContent = t("browserLocked");
+          browserStatus.style.color = "var(--accent)";
+        }, 2500);
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (running && !examSubmitted) triggerBrowserViolation("tabSwitched", 25);
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && running && !examSubmitted) {
+        triggerBrowserViolation("fullscreenExit", 30);
+      }
+    });
+
+    ["copy", "paste", "cut", "contextmenu"].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        e.preventDefault();
+        if (running && !examSubmitted) triggerBrowserViolation("copyAttempt", 15);
+      });
+    });
+
+    async function streamRecordToSupabase(record) {
+      const { error } = await supabase.from("exam_violations").insert([
+        {
+          violation_code: record.id,
+          school_id: record.schoolId,
+          student_name: record.studentName,
+          risk_score: record.riskScore,
+          reason: record.reason,
+          image_base64: record.image
+        }
+      ]);
+
+      if (error) {
+        setDbConnectionState(false, "Reconnecting...");
+      } else {
+        setDbConnectionState(true, "✓");
+      }
+    }
+
+    function captureFrameDataUrl(bannerText, bannerColor = "#00e676") {
+      const snapCanvas = document.createElement("canvas");
+      snapCanvas.width = 320;
+      snapCanvas.height = 240;
+      const snapCtx = snapCanvas.getContext("2d");
+
+      if (video.videoWidth) {
+        snapCtx.save();
+        snapCtx.scale(-1, 1);
+        snapCtx.drawImage(video, -snapCanvas.width, 0, snapCanvas.width, snapCanvas.height);
+        snapCtx.drawImage(canvas, -snapCanvas.width, 0, snapCanvas.width, snapCanvas.height);
+        snapCtx.restore();
+      } else {
+        snapCtx.fillStyle = "#0b0f19";
+        snapCtx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+      }
+
+      snapCtx.fillStyle = "rgba(0,0,0,0.75)";
+      snapCtx.fillRect(0, snapCanvas.height - 24, snapCanvas.width, 24);
+      snapCtx.fillStyle = bannerColor;
+      snapCtx.font = "bold 11px sans-serif";
+      snapCtx.fillText(`${bannerText} | ${new Date().toLocaleTimeString()}`, 8, snapCanvas.height - 8);
+
+      return snapCanvas.toDataURL("image/jpeg", 0.7);
+    }
+
+    function captureAndStreamSnapshot(reason, isHeartbeat = false) {
+      if (examSubmitted) return;
+      const now = Date.now();
+      if (!video.videoWidth) return;
+
+      if (isHeartbeat) {
+        if (now - lastHeartbeatTime < 15000) return;
+        lastHeartbeatTime = now;
+      } else {
+        if (now - lastSnapshotTime < 4000) return;
+        lastSnapshotTime = now;
+      }
+
+      const bannerText = isHeartbeat ? "LIVE CCTV" : `RISK: ${Math.round(riskScore)}%`;
+      const bannerColor = isHeartbeat ? "#00e676" : "#ff3b3b";
+      const imageDataUrl = captureFrameDataUrl(bannerText, bannerColor);
+      const studentName = studentNameInput.value.trim() || "Student #01";
+      const schoolId = schoolSelect.value;
+
+      streamRecordToSupabase({
+        id: (isHeartbeat ? "CCTV-" : "EV-") + now,
+        schoolId: schoolId,
+        studentName: studentName,
+        riskScore: isHeartbeat ? Math.max(0, Math.round(riskScore)) : Math.round(riskScore),
+        reason: reason,
+        image: imageDataUrl
+      });
+    }
+
+    async function initApp() {
+      await resolveSchoolContext();
+      await fetchActiveExamForSchool();
+      statusBadge.textContent = t("loading");
+
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+      );
+
+      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        },
+        outputFaceBlendshapes: true,
+        runningMode: "VIDEO",
+        numFaces: 2
+      });
+
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 2
+      });
+
+      objectDetector = await ObjectDetector.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
+          delegate: "GPU"
+        },
+        scoreThreshold: 0.45,
+        runningMode: "VIDEO"
+      });
+
+      await refreshDbConnectionStatus();
+
+      statusBadge.textContent = t("ready");
+      startBtn.disabled = false;
+    }
+
+    function setDbConnectionState(connected, statusLabel = "") {
+      if (!dbBadge) return;
+      if (connected) {
+        dbBadge.classList.add("connected");
+        dbBadge.innerHTML = `<span class="db-spinner" aria-hidden="true"></span><span>${statusLabel || "✓"}</span>`;
+      } else {
+        dbBadge.classList.remove("connected");
+        dbBadge.innerHTML = `<span class="db-spinner" aria-hidden="true"></span><span>${statusLabel || "Connecting..."}</span>`;
+      }
+    }
+
+    async function refreshDbConnectionStatus() {
+      if (!navigator.onLine) {
+        setDbConnectionState(false, "Connecting...");
+        return;
+      }
+      setDbConnectionState(false, "Connecting...");
+      try {
+        const { error } = await supabase.from("exam_violations").select("id").limit(1);
+        if (!error) {
+          setDbConnectionState(true, "✓");
+        } else {
+          setDbConnectionState(false, "Connecting...");
+        }
+      } catch (_) {
+        setDbConnectionState(false, "Connecting...");
+      }
+    }
+
+    window.addEventListener("offline", () => {
+      setDbConnectionState(false, "Connecting...");
+    });
+
+    window.addEventListener("online", () => {
+      refreshDbConnectionStatus();
+    });
+
+    setInterval(() => {
+      if (dbBadge && !dbBadge.classList.contains("connected") && navigator.onLine) {
+        refreshDbConnectionStatus();
+      }
+    }, 5000);
+
+    initApp();
+
+    startBtn.addEventListener("click", async () => {
+      if (running || examSubmitted) return;
+      try {
+        if (document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen().catch(() => {});
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480 },
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: true
+          }
+        });
+        activeMediaStream = stream;
+
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.4;
+        source.connect(analyser);
+        frequencyData = new Uint8Array(analyser.frequencyBinCount);
+
+        video.srcObject = stream;
+        video.addEventListener("loadeddata", () => {
+          running = true;
+          startBtn.textContent = t("monitoringBtn");
+          startBtn.disabled = true;
+          studentNameInput.disabled = true;
+          schoolSelect.disabled = true;
+          browserStatus.textContent = t("browserLocked");
+
+          startExamTimer();
+          predictWebcam();
+        });
+      } catch (err) {
+        alert("Camera/Mic permission error: " + err.message);
+      }
+    });
+
+    function analyzeAudio() {
+      if (!analyser) return { isSpeaking: false, isWhispering: false, calibrating: false };
+
+      analyser.getByteFrequencyData(frequencyData);
+      let voiceSum = 0;
+      let count = 0;
+      for (let i = 3; i <= 36; i++) {
+        voiceSum += frequencyData[i];
+        count++;
+      }
+      const avgVoiceEnergy = voiceSum / count;
+
+      if (!isCalibrated) {
+        calibrationSamples.push(avgVoiceEnergy);
+        if (calibrationSamples.length >= 60) {
+          const sum = calibrationSamples.reduce((a, b) => a + b, 0);
+          ambientBaseline = Math.max(8, (sum / calibrationSamples.length) + 5);
+          isCalibrated = true;
+        }
+        return { isSpeaking: false, isWhispering: false, calibrating: true };
+      }
+
+      const normalizedLevel = Math.min(100, Math.round((avgVoiceEnergy / 120) * 100));
+      audioFill.style.width = `${normalizedLevel}%`;
+
+      const isSpeaking = avgVoiceEnergy > ambientBaseline + 22;
+      const isWhispering = !isSpeaking && avgVoiceEnergy > ambientBaseline + 8;
+
+      if (isSpeaking) {
+        audioFill.style.backgroundColor = "var(--danger)";
+        audioStatus.textContent = `${t("speaking")} (${normalizedLevel}%)`;
+        audioStatus.style.color = "var(--danger)";
+      } else if (isWhispering) {
+        audioFill.style.backgroundColor = "var(--warning)";
+        audioStatus.textContent = `${t("whispering")} (${normalizedLevel}%)`;
+        audioStatus.style.color = "var(--warning)";
+      } else {
+        audioFill.style.backgroundColor = "var(--accent)";
+        audioStatus.textContent = `${t("quiet")} (${normalizedLevel}%)`;
+        audioStatus.style.color = "var(--accent)";
+      }
+
+      return { isSpeaking, isWhispering, calibrating: false };
+    }
+
+    async function predictWebcam() {
+      if (!running || examSubmitted) return;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const drawingUtils = new DrawingUtils(ctx);
+
+      let startTimeMs = performance.now();
+      if (lastVideoTime !== video.currentTime) {
+        lastVideoTime = video.currentTime;
+        frameCount++;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        captureAndStreamSnapshot("Live CCTV Check-In (Normal)", true);
+
+        let suspicionDelta = 0;
+        let activeReasons = [];
+        let nosePos = null;
+        let lookingAway = false;
+        let mouthMoving = false;
+
+        const audio = analyzeAudio();
+        if (audio.calibrating) audioStatus.textContent = t("calibrating");
+
+        const faceResults = faceLandmarker.detectForVideo(video, startTimeMs);
+        if (faceResults.faceLandmarks && faceResults.faceLandmarks.length > 0) {
+          if (faceResults.faceLandmarks.length > 1) {
+            suspicionDelta += 1.5;
+            activeReasons.push(t("multiFace"));
+          }
+
+          const landmarks = faceResults.faceLandmarks[0];
+          nosePos = landmarks[1];
+
+          if (faceResults.faceBlendshapes && faceResults.faceBlendshapes.length > 0) {
+            const shapes = faceResults.faceBlendshapes[0].categories;
+            const jawOpen = shapes.find(s => s.categoryName === "jawOpen")?.score || 0;
+            if (jawOpen > 0.15) mouthMoving = true;
+          }
+
+          drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS, { color: "#00f2fe", lineWidth: 2 });
+          drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, { color: "#00f2fe", lineWidth: 2 });
+
+          const faceWidth = landmarks[454].x - landmarks[234].x;
+          const noseH = (nosePos.x - landmarks[234].x) / faceWidth;
+          const faceHeight = landmarks[152].y - landmarks[10].y;
+          const noseV = (nosePos.y - landmarks[10].y) / faceHeight;
+
+          const eyeWidth = landmarks[133].x - landmarks[33].x;
+          const irisRatio = (landmarks[468].x - landmarks[33].x) / eyeWidth;
+
+          if (noseH < 0.35 || noseH > 0.65) {
+            faceStatus.textContent = t("headTurned");
+            suspicionDelta += 0.7;
+            lookingAway = true;
+            activeReasons.push(t("headTurned"));
+          } else if (noseV > 0.62) {
+            faceStatus.textContent = t("lookingDown");
+            suspicionDelta += 0.8;
+            lookingAway = true;
+            activeReasons.push(t("lookingDown"));
+          } else if (irisRatio < 0.36 || irisRatio > 0.64) {
+            faceStatus.textContent = t("sideEye");
+            suspicionDelta += 0.6;
+            lookingAway = true;
+            activeReasons.push(t("sideEye"));
+          } else {
+            faceStatus.textContent = t("focused");
+          }
+        } else {
+          faceStatus.textContent = t("faceMissing");
+          suspicionDelta += 1.0;
+          activeReasons.push(t("faceMissing"));
+        }
+
+        if (audio.isSpeaking) {
+          suspicionDelta += (lookingAway || mouthMoving) ? 1.8 : 1.0;
+          activeReasons.unshift(t("speaking"));
+        } else if (audio.isWhispering && (lookingAway || mouthMoving)) {
+          suspicionDelta += 1.2;
+          activeReasons.unshift(t("whispering"));
+        }
+
+        const handResults = handLandmarker.detectForVideo(video, startTimeMs);
+        if (handResults.landmarks && handResults.landmarks.length > 0) {
+          let handAlert = false;
+          for (const hand of handResults.landmarks) {
+            drawingUtils.drawConnectors(hand, HandLandmarker.HAND_CONNECTIONS, { color: "#00e676", lineWidth: 2 });
+            drawingUtils.drawLandmarks(hand, { color: "#ffb703", lineWidth: 1, radius: 3 });
+
+            const wrist = hand[0];
+            const indexTip = hand[8];
+
+            if (nosePos) {
+              const distToFace = Math.hypot(indexTip.x - nosePos.x, indexTip.y - nosePos.y);
+              if (distToFace < 0.18) {
+                handStatus.textContent = t("handFace");
+                suspicionDelta += 0.9;
+                activeReasons.push(t("handFace"));
+                handAlert = true;
+              }
+            }
+
+            if (!handAlert && wrist.y > 0.88) {
+              handStatus.textContent = t("handLow");
+              suspicionDelta += 0.6;
+              activeReasons.push(t("handLow"));
+              handAlert = true;
+            }
+          }
+          if (!handAlert) handStatus.textContent = t("handNormal");
+        } else {
+          handStatus.textContent = t("handMissing");
+          suspicionDelta += 0.3;
+        }
+
+        if (frameCount % 5 === 0) {
+          const objResults = objectDetector.detectForVideo(video, startTimeMs);
+          cachedDetections = objResults.detections || [];
+        }
+
+        let prohibitedFound = false;
+        for (const detection of cachedDetections) {
+          const category = detection.categories[0];
+          const label = category.categoryName.toLowerCase();
+          const score = Math.round(category.score * 100);
+
+          if (PROHIBITED_ITEMS.includes(label)) {
+            prohibitedFound = true;
+            const box = detection.boundingBox;
+
+            ctx.strokeStyle = "#ff3b3b";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(box.originX, box.originY, box.width, box.height);
+
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.fillStyle = "#ff3b3b";
+            ctx.font = "bold 15px sans-serif";
+            ctx.fillText(
+              `ALERT: ${label.toUpperCase()} (${score}%)`,
+              -(box.originX + box.width),
+              box.originY > 25 ? box.originY - 8 : box.originY + 20
+            );
+            ctx.restore();
+
+            objectStatus.textContent = `${t("objFound")}: ${label.toUpperCase()} (${score}%)`;
+            objectStatus.style.color = "var(--danger)";
+            suspicionDelta += 2.5;
+            activeReasons.unshift(`${t("objFound")}: ${label.toUpperCase()}`);
+          }
+        }
+
+        if (!prohibitedFound) {
+          objectStatus.textContent = t("objClear");
+          objectStatus.style.color = "var(--accent)";
+        }
+
+        if (suspicionDelta === 0) suspicionDelta = -0.5;
+        updateRiskScore(suspicionDelta, activeReasons[0] || "");
+      }
+
+      if (running && !examSubmitted) {
+        window.requestAnimationFrame(predictWebcam);
+      }
+    }
+
+    function updateRiskScore(delta, primaryReason) {
+      if (examSubmitted) return;
+      riskScore = Math.max(0, Math.min(100, riskScore + delta));
+      const rounded = Math.round(riskScore);
+      riskFill.style.width = `${rounded}%`;
+
+      if (rounded < 35) {
+        riskFill.style.backgroundColor = "var(--safe)";
+        riskText.textContent = `${rounded}% - ${t("normal")}`;
+        riskText.style.color = "var(--safe)";
+        statusBadge.textContent = t("safeBadge");
+        statusBadge.style.borderColor = "var(--safe)";
+        statusBadge.style.color = "var(--safe)";
+      } else if (rounded < 70) {
+        riskFill.style.backgroundColor = "var(--warning)";
+        riskText.textContent = `${rounded}% - ${t("warning")}`;
+        riskText.style.color = "var(--warning)";
+        statusBadge.textContent = `${t("warning")}: ${primaryReason}`;
+        statusBadge.style.borderColor = "var(--warning)";
+        statusBadge.style.color = "var(--warning)";
+      } else {
+        riskFill.style.backgroundColor = "var(--danger)";
+        riskText.textContent = `${rounded}% - ${t("danger")}`;
+        riskText.style.color = "var(--danger)";
+        statusBadge.textContent = `ALERT: ${primaryReason}`;
+        statusBadge.style.borderColor = "var(--danger)";
+        statusBadge.style.color = "var(--danger)";
+
+        if (primaryReason) {
+          addLog(primaryReason);
+          captureAndStreamSnapshot(primaryReason, false);
+        }
+      }
+    }
+
+    function addLog(reason) {
+      const now = Date.now();
+      if (now - lastLogTime > 3000) {
+        lastLogTime = now;
+        const timeStr = new Date().toLocaleTimeString();
+        if (logBox.innerHTML.includes("No suspicious")) logBox.innerHTML = "";
+        const entry = document.createElement("div");
+        entry.className = "log-item";
+        entry.textContent = `[${timeStr}] ${reason}`;
+        logBox.prepend(entry);
+      }
+    }
+  </script>
+</body>
+</html>
